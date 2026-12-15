@@ -287,7 +287,7 @@ main{position:relative;z-index:1}
   <section id="viewPick" class="view show">
     <div class="pick-head">
       <div class="t1">选择章节 · <b>Choose a Chapter</b></div>
-      <div class="t2" id="modeTip">每章 5 单选 + 5 翻译 · 30 分钟 · 教师统一收卷与公布</div>
+      <div class="t2" id="modeTip">每章 5 单选 + 5 翻译 · 时长由教师设定 · 统一收卷与公布</div>
       <div class="bar"></div>
     </div>
     <div class="ch-grid" id="chGrid"></div>
@@ -486,7 +486,9 @@ const $=s=>document.querySelector(s);
 function show(v){document.querySelectorAll('.view').forEach(x=>x.classList.remove('show'));$('#'+v).classList.add('show');}
 function goHome(){try{if(window.parent&&window.parent!==window&&parent.showHome)parent.showHome();else location.href='../index.html';}catch(e){location.href='../index.html';}}
 function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
-function fmt(sec){const m=Math.max(0,Math.floor(sec/60)),s=Math.max(0,Math.floor(sec%60));return String(m).padStart(2,'0')+':'+String(s).padStart(2,'0');}
+function fmt(sec){const t=Math.max(0,Math.floor(sec)),h=Math.floor(t/3600),m=Math.floor(t%3600/60),s=t%60;return (h?String(h).padStart(2,'0')+':':'')+String(m).padStart(2,'0')+':'+String(s).padStart(2,'0');}
+/* 时长文案：30 分钟 / 1 小时 30 分钟 */
+function durText(min){const v=Math.max(0,Math.round(+min||0)),h=Math.floor(v/60),m=v%60;return h?(h+' 小时'+(m?' '+m+' 分钟':'')):(m+' 分钟');}
 function clearPolls(){if(pollTimer){clearInterval(pollTimer);pollTimer=null;} if(clockTimer){clearInterval(clockTimer);clockTimer=null;}}
 function openModal(title,msg,btns){$('#mTitle').textContent=title;$('#mMsg').innerHTML=msg;$('#mBtns').innerHTML=btns; $('#modal').classList.add('show');}
 function closeModal(){$('#modal').classList.remove('show');}
@@ -567,6 +569,28 @@ async function loadTeachDetail(){
 }
 
 /* ---------- 发起测试：下拉式（班级 / 章节 / 时长 + 历史记录） ---------- */
+/* 时长：小时 0–24 + 分钟 10–59（选 1 小时及以上时额外允许 00 分，便于设整点） */
+function minOpts(h,cur){
+  const arr=[];
+  if(h>0)arr.push(0);
+  for(let m=10;m<=59;m++)arr.push(m);
+  if(h>0&&cur<10&&cur>0)cur=10;
+  return arr.map(m=>'<option value="'+m+'"'+(m===cur?' selected':'')+'>'+String(m).padStart(2,'0')+'</option>').join('');
+}
+function syncMinOpts(){
+  const h=+$('#stHour').value||0;let cur=+$('#stMin').value;
+  if(!isFinite(cur)||cur<0)cur=30;
+  if(h===0&&cur<10)cur=10;
+  $('#stMin').innerHTML=minOpts(h,cur);
+}
+function curDuration(){
+  const h=+$('#stHour').value||0,m=+$('#stMin').value||0;
+  return h*60+m;
+}
+function updDurHint(){
+  const v=curDuration(),el=$('#stDurHint');if(!el)return;
+  el.textContent='共 '+v+' 分钟'+(v>=60?'（'+durText(v)+'）':'');
+}
 async function renderStartPanel(){
   const box=$('#teachDetail');
   box.innerHTML='<div class="td-box"><div class="empty">加载班级…</div></div>';
@@ -581,7 +605,11 @@ async function renderStartPanel(){
     '<select class="tselect" id="stCh" style="flex:1;min-width:150px"><option value="">请选择章节</option>'+
     Object.keys(QUIZ).map(n=>'<option value="'+n+'">第 '+n+' 章 · '+QUIZ[n].cn+'</option>').join('')+'</select></div>';
   h+='<div class="cls-row"><span class="nm" style="min-width:52px">时长</span>'+
-    '<input class="tinput" id="stMin" type="number" min="1" max="120" value="30" style="max-width:110px"> 分钟'+
+    '<select class="tselect" id="stHour" style="max-width:88px">'+Array.from({length:25},(_,i)=>'<option value="'+i+'"'+(i===0?' selected':'')+'>'+i+'</option>').join('')+'</select>'+
+    '<span style="font-size:13px;color:var(--sub)">小时</span>'+
+    '<select class="tselect" id="stMin" style="max-width:88px">'+minOpts(0,30)+'</select>'+
+    '<span style="font-size:13px;color:var(--sub)">分钟</span>'+
+    '<span id="stDurHint" style="font-size:13px;color:var(--gold2);font-weight:800"></span>'+
     (IS_ADMIN?'':'<button class="tbtn ok" onclick="tStartD()">开始测试</button>'+
     '<button class="tbtn warn" onclick="tEndD()">结束公布</button>')+'</div>';
   h+='<div id="stStatus" class="st"></div></div>';
@@ -591,6 +619,9 @@ async function renderStartPanel(){
   box.innerHTML=h;
   $('#stCls').addEventListener('change',loadStartStatus);
   $('#stCh').addEventListener('change',loadStartStatus);
+  $('#stHour').addEventListener('change',()=>{syncMinOpts();updDurHint();});
+  $('#stMin').addEventListener('change',updDurHint);
+  updDurHint();
   loadStartStatus();
   loadHistory();
 }
@@ -609,8 +640,8 @@ async function tStartD(){
   const cid=$('#stCls').value,ch=+$('#stCh').value;
   if(!cid)return msgT('请先选择班级','');
   if(!ch)return msgT('请先选择章节','');
-  const min=Math.max(1,Math.min(120,+$('#stMin').value||30));
-  if(!confirm('开始第 '+ch+' 章测试？该班 '+min+' 分钟统一倒计时，到点自动收卷。'))return;
+  const min=Math.max(10,Math.min(1499,curDuration()||30));
+  if(!confirm('开始第 '+ch+' 章测试？该班 '+durText(min)+' 统一倒计时，到点自动收卷。'))return;
   try{await api('start_test',{class_id:cid,ch,minutes:min});msgT('测试已开始','ok');loadStartStatus();loadHistory();}catch(e){}
 }
 async function tEndD(){
@@ -626,7 +657,7 @@ async function loadHistory(){
     const d=await api('teacher_history');
     const items=d.items||[];
     if(!items.length){tb.innerHTML='<tr><td colspan="5" class="empty">暂无已结束测试记录</td></tr>';return;}
-    tb.innerHTML=items.map(x=>'<tr><td>'+esc(x.class_name)+'</td><td>第 '+x.ch+' 章 · '+(QUIZ[x.ch]?QUIZ[x.ch].cn:'')+'</td><td>'+x.duration_min+' 分</td><td>'+new Date(x.started_at).toLocaleString('zh-CN')+'</td><td>'+new Date(x.ended_at).toLocaleString('zh-CN')+'</td></tr>').join('');
+    tb.innerHTML=items.map(x=>'<tr><td>'+esc(x.class_name)+'</td><td>第 '+x.ch+' 章 · '+(QUIZ[x.ch]?QUIZ[x.ch].cn:'')+'</td><td>'+durText(x.duration_min||30)+'</td><td>'+new Date(x.started_at).toLocaleString('zh-CN')+'</td><td>'+new Date(x.ended_at).toLocaleString('zh-CN')+'</td></tr>').join('');
   }catch(e){tb.innerHTML='<tr><td colspan="5" class="empty">历史记录加载失败</td></tr>';}
 }
 function msgT(t,ok){openModal('提示',t,'<button class="btn" onclick="closeModal()">知道了</button>');}
@@ -742,7 +773,7 @@ function renderPick(){
     const el=document.createElement('div');el.className='ch-card';
     el.innerHTML='<div class="no">CHAPTER '+String(n).padStart(2,'0')+'</div>'+
       '<div class="cn">'+c.cn+'</div><div class="en">'+c.en+'</div>'+
-      '<div class="meta">5 单选 + 5 翻译 · '+TIME_MIN+' 分钟</div>';
+      '<div class="meta">5 单选 + 5 翻译 · 教师统一计时</div>';
     el.onclick=()=>startQuiz(+n);
     g.appendChild(el);
   });
