@@ -1,5 +1,5 @@
 /* 财经基础英语可视化学习集 · Service Worker */
-const CACHE = 'vfe-learn-v15';
+const CACHE = 'vfe-learn-v16';
 const ASSETS = [
   './',
   './index.html',
@@ -40,20 +40,51 @@ self.addEventListener('activate', e => {
   );
 });
 
+function isHTML(req) {
+  if (req.mode === 'navigate') return true;
+  const accept = req.headers.get('accept') || '';
+  if (accept.indexOf('text/html') !== -1) return true;
+  try {
+    const path = new URL(req.url).pathname;
+    return /\.html?$/i.test(path) || /\/$/.test(path);
+  } catch (err) {
+    return false;
+  }
+}
+
 self.addEventListener('fetch', e => {
-  if (e.request.method !== 'GET') return;
-  e.respondWith(
-    caches.match(e.request).then(hit => {
-      const fetched = fetch(e.request)
+  const req = e.request;
+  if (req.method !== 'GET') return;
+  // 跨域资源（ECharts 等 CDN）不接管，交给浏览器
+  if (!req.url.startsWith(self.location.origin)) return;
+
+  // 页面（HTML）：网络优先，保证每次部署后打开就是新版；只有断网时才用缓存
+  if (isHTML(req)) {
+    e.respondWith(
+      fetch(req, { cache: 'no-store' })
         .then(res => {
-          if (res && res.ok && e.request.url.startsWith(self.location.origin)) {
+          if (res && res.ok) {
             const clone = res.clone();
-            caches.open(CACHE).then(c => c.put(e.request, clone));
+            caches.open(CACHE).then(c => c.put(req, clone));
           }
           return res;
         })
-        .catch(() => hit);
-      return hit || fetched;
+        .catch(() => caches.match(req, { ignoreSearch: true }).then(hit => hit || caches.match('./index.html')))
+    );
+    return;
+  }
+
+  // 图片、图标等静态资源：缓存优先，命中即用
+  e.respondWith(
+    caches.match(req).then(hit => {
+      if (hit) return hit;
+      return fetch(req).then(res => {
+        if (res && res.ok) {
+          const clone = res.clone();
+          caches.open(CACHE).then(c => c.put(req, clone));
+        }
+        return res;
+      });
     })
   );
 });
