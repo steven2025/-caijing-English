@@ -1,5 +1,5 @@
 /* 财经基础英语可视化学习集 · Service Worker */
-const CACHE = 'vfe-learn-v14';
+const CACHE = 'vfe-learn-v15';
 const ASSETS = [
   './',
   './index.html',
