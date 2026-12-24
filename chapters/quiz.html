@@ -120,9 +120,10 @@ main{position:relative;z-index:1}
 .opt.sel .k{background:linear-gradient(140deg,var(--gold3),var(--gold));color:#241d05}
 /* 翻译 */
 .t-area .stem{margin-bottom:18px}
-.t-area textarea{width:100%;height:230px;resize:none;border-radius:14px;padding:16px 18px;font-size:18px;line-height:1.7;
-  background:rgba(255,255,255,.05);border:2px solid rgba(212,175,55,.28);color:var(--ink);font-family:inherit;flex:1}
-.t-area textarea:focus{outline:none;border-color:var(--gold)}
+.q-card textarea{width:100%;height:300px;resize:none;border-radius:14px;padding:16px 18px;font-size:32px;line-height:1.5;
+  background:rgba(255,255,255,.06);border:2px solid rgba(212,175,55,.42);color:#ffd94d;font-family:inherit;flex:1}
+.q-card textarea::placeholder{color:rgba(255,217,77,.4);font-size:20px}
+.q-card textarea:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 3px rgba(212,175,55,.18)}
 /* 底部导航 */
 .q-nav{display:flex;align-items:center;gap:14px;margin-top:18px}
 .q-nav .btn-prev,.q-nav .btn-next{flex:1;border:0;border-radius:40px;padding:14px 20px;font-size:16px;font-weight:900;color:#241d05;
@@ -172,11 +173,36 @@ main{position:relative;z-index:1}
 .r-item .ans b{color:var(--gold2)}
 .r-item .your{font-size:12.5px;color:var(--no);margin-top:3px}
 .r-item .your.good{color:var(--ok)}
+.r-item .explain{font-size:12.5px;color:#ffe08a;margin-top:7px;background:rgba(212,175,55,.08);border-radius:10px;padding:8px 12px;line-height:1.7}
+.r-item .explain b{color:var(--gold3)}
 .r-item .q-line .s2{flex:0 0 34px;font-weight:900;color:var(--gold2);font-size:14px;text-align:right}
 .ref{font-size:12.5px;color:var(--sub);margin-top:7px;line-height:1.7;background:rgba(212,175,55,.06);border-radius:10px;padding:9px 12px}
 .ref b{color:var(--gold2);font-weight:800}
 .ai-line{font-size:12.5px;color:#7dd3fc;margin-top:7px;background:rgba(56,189,248,.07);border-radius:10px;padding:8px 12px}
 .ai-line b{color:#7dd3fc}
+/* 复习用：完整选项与原句 */
+.r-item .optlist{margin:8px 0 2px;display:flex;flex-direction:column;gap:5px}
+.r-item .optline{display:flex;align-items:flex-start;gap:8px;font-size:12.5px;line-height:1.6;color:var(--sub);padding:5px 9px;border-radius:8px;background:rgba(255,255,255,.03);border:1px solid transparent}
+.r-item .optline .k{flex:0 0 18px;font-weight:900;color:var(--gold2)}
+.r-item .optline .tx{flex:1}
+.r-item .optline.is-ans{background:rgba(61,220,151,.10);border-color:rgba(61,220,151,.42);color:var(--ink)}
+.r-item .optline.is-ans .k{color:var(--ok)}
+.r-item .optline.is-pick{background:rgba(251,113,133,.10);border-color:rgba(251,113,133,.42)}
+.r-item .optline .tag{flex:0 0 auto;font-size:11px;font-weight:800;padding:1px 7px;border-radius:20px;white-space:nowrap}
+.r-item .optline .tag.ok{color:var(--ok);background:rgba(61,220,151,.16)}
+.r-item .optline .tag.no{color:var(--no);background:rgba(251,113,133,.16)}
+.r-item .q-src{font-size:13px;color:var(--ink);margin-top:8px;line-height:1.75;background:rgba(255,255,255,.04);border-left:3px solid var(--gold);border-radius:8px;padding:8px 12px}
+.r-item .q-src b{color:var(--gold3)}
+.r-item .bank-note{font-size:11.5px;color:var(--dim);margin-top:6px}
+@media(max-width:560px){
+  .topbar{padding:0 12px;gap:8px}
+  .topbar .t small{display:none}
+  .topbar .t{font-size:15px}
+  .score-hero{flex-wrap:wrap;gap:12px}
+  .score-info{min-width:0;flex:1 1 100%}
+  .r-item .optline .tag{white-space:normal;font-size:10.5px}
+  .r-item .q-src{font-size:12.5px}
+}
 .action-row{display:flex;justify-content:center;gap:14px;flex-wrap:wrap;margin-top:8px}
 
 /* ---------- 教师视图 ---------- */
@@ -248,6 +274,7 @@ main{position:relative;z-index:1}
   .q-card .stem{font-size:18px}
   .opt{font-size:16px;padding:12px 14px}
   .idx-dot{width:34px;height:34px;font-size:14px}
+  .q-card textarea{height:240px;font-size:26px}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -283,7 +310,7 @@ main{position:relative;z-index:1}
   <section id="viewPick" class="view show">
     <div class="pick-head">
       <div class="t1">选择章节 · <b>Choose a Chapter</b></div>
-      <div class="t2" id="modeTip">每章 5 单选 + 5 翻译 · 30 分钟 · 教师统一收卷与公布</div>
+      <div class="t2" id="modeTip">每章 5 单选 + 5 翻译 · 时长由教师设定 · 统一收卷与公布</div>
       <div class="bar"></div>
     </div>
     <div class="ch-grid" id="chGrid"></div>
@@ -373,7 +400,7 @@ const POLL_MS = 8000;
 
 /* ================= 题库（9 章） ================= */
 const QUIZ = {
-1:{cn:'经济学是什么',en:'What Is Economics?',mc:['A','D','B','B','C'],q:['Economics is best defined as the study of ______','Because people respond to incentives, ______','Which of the following best describes the primary focus of microeconomics?','According to the passage, positive economics is often referred to as ______.','Which of the following statements about normative economics is TRUE?'],
+1:{cn:'经济学是什么',en:'What Is Economics?',mc:['A','D','B','B','C'], ex: ["经济学研究稀缺资源的配置：社会如何把有限资源用于满足无限欲望，故选 A（管理稀缺资源）。","激励是影响人们行为的关键，A、B、C 都是激励作用的推论（改变奖惩影响结果、政策有意外后果、效率与公平存在权衡），故选 D（以上皆是）。","微观经济学研究家庭、企业等个体经济单位的行为与市场，B 正确；A 属于宏观经济学范畴。","实证经济学（positive economics）描述“是什么”、可用事实检验，即“what is”经济学。","规范经济学（normative economics）基于价值判断与伦理道德，无法仅靠数据证实或证伪，故选 C。"],q:['Economics is best defined as the study of ______','Because people respond to incentives, ______','Which of the following best describes the primary focus of microeconomics?','According to the passage, positive economics is often referred to as ______.','Which of the following statements about normative economics is TRUE?'],
 o:[['how society manages its scarce resources.','how to run a business most profitably.','how to predict inflation, unemployment, and stock prices.','how the government can stop the harm from unchecked self-interest.'],
 ['policymakers can alter outcomes by changing punishments or rewards.','policies can have unintended consequences.','society faces a trade-off between efficiency and equality.','All of the above'],
 ['The study of overall economic growth and inflation at the national level.','The analysis of the behavior of individual units within the economy.','The management of government fiscal and monetary policies.','The evaluation of international trade and exchange rates.'],
@@ -384,7 +411,7 @@ tr:[['e2c','Economics provides a framework for analyzing and understanding a wid
 ['e2c','Trade allows individuals and nations to specialize in producing what they are most efficient at and exchange goods and services, leading to mutual benefit.','贸易使个人和国家能够专门生产他们最擅长的产品，并交换商品和服务，从而实现互惠互利。'],
 ['e2c','Maximization refers to the process in which individuals or firms make choices to achieve their goals or objectives while facing constraints.','最大化是指个人或企业在面临约束的情况下，为实现其目标或目的而做出选择的过程。'],
 ['e2c','As Adam Smith put it, firms and households\u2019 interplay in markets acts as if they are controlled by an \u201cinvisible hand\u201d that guides them to desirable market outcomes.','正如亚当·斯密所说，企业和家庭在市场中的相互作用，仿佛被一只\u201c看不见的手\u201d所支配，引导它们走向合意的市场结果。']]},
-2:{cn:'经济思想录',en:'Economic Thought',mc:['C','B','C','A','A'],q:['What was Aristotle\u2019s attitude toward economic activities according to the passage?','According to Aristotle, why was unlimited wealth accumulation problematic?','What can be inferred from the discussion of traditional Chinese economic thought?','Which of the following best reflects a similarity between Aristotle\u2019s economic thought and traditional Chinese economic thought?','What do the achievements of ancient China mentioned in the passage mainly show?'],
+2:{cn:'经济思想录',en:'Economic Thought',mc:['C','B','C','A','A'], ex: ["亚里士多德把“维持生活的必要经济活动”与“无节制地追求财富”区分开，既非全盘否定也非完全支持，故选 C。","亚里士多德认为过度积累财富会使人沉迷金钱、忽视对良好生活的追求，故选 B。","材料表明中国传统经济思想把经济发展与人民福祉、社会稳定紧密相连，故选 C；A、B 与原文相悖，D 过于绝对。","亚里士多德和中国传统思想都主张经济活动应为更广泛的人类与社会目标服务，故选 A。","古代中国的成就（农业、商业、技术等）说明其具有先进的经济思想与实践，故选 A。"],q:['What was Aristotle\u2019s attitude toward economic activities according to the passage?','According to Aristotle, why was unlimited wealth accumulation problematic?','What can be inferred from the discussion of traditional Chinese economic thought?','Which of the following best reflects a similarity between Aristotle\u2019s economic thought and traditional Chinese economic thought?','What do the achievements of ancient China mentioned in the passage mainly show?'],
 o:[['He believed that making money should be the ultimate goal of human life.','He considered all forms of trade and business activities immoral.','He distinguished between necessary economic activities and the excessive pursuit of wealth.','He believed that economic activities should be completely controlled by the government.'],
 ['Because it might prevent people from participating in trade.','Because it could make people focus too much on money rather than a good life.','Because wealth had no practical value in human society.','Because merchants usually harmed economic development.'],
 ['Ancient Chinese thinkers paid little attention to economic development.','Traditional Chinese economic thought focused only on agriculture and ignored trade.','Chinese thinkers considered economic development closely related to people\u2019s well-being and social stability.','Ancient Chinese economic ideas were completely different from all modern economic theories.'],
@@ -395,7 +422,7 @@ tr:[['c2e','中国古代经济思想强调，经济发展的最终目的不仅�
 ['c2e','中国古代经济思想重视政府在维护市场秩序和保障人民生活方面的作用。','Traditional Chinese economic thought attached importance to the role of the government in maintaining market order and ensuring people\'s livelihoods.'],
 ['c2e','早期中国经济思想家认识到，农业、贸易和手工业的发展对于国家的繁荣具有重要意义。','Early Chinese economic thinkers recognized that the development of agriculture, trade, and handicrafts was of great importance to the prosperity of the country.'],
 ['c2e','中国古代的经济成就表明，一个社会的发展不仅取决于财富的积累，也取决于资源的合理利用和有效管理。','The economic achievements of ancient China show that the development of a society depends not only on the accumulation of wealth but also on the proper use and effective management of resources.']]},
-3:{cn:'需求与供给',en:'Demand and Supply',mc:['A','B','C','B','A'],q:['Demand is defined as the quantity of a good or service that consumers are ______ to buy at different prices.','According to the law of supply, when the price of a product goes up, producers usually ______.','A market reaches equilibrium when the quantity demanded is ______ the quantity supplied at a certain price.','If the price of a good rises and the quantity demanded falls only a little, the demand for this good is ______.','Which of the following factors would most likely cause an increase in the demand for a normal good?'],
+3:{cn:'需求与供给',en:'Demand and Supply',mc:['A','B','C','B','A'], ex: ["需求的定义要求同时具备“购买意愿”与“购买能力”，故选 A（able and willing）。","供给定律指出：其他条件不变时，价格上升，生产者愿意且能够供给更多，故选 B。","市场均衡点即需求曲线与供给曲线的交点：此时需求量等于供给量，故选 C。","价格变动后需求量只发生很小变化，说明需求对价格不敏感，属于缺乏弹性（inelastic），故选 B。","正常品的需求随消费者收入上升而增加，故选 A；自身价格变动是沿需求曲线移动，生产技术改善影响供给。"],q:['Demand is defined as the quantity of a good or service that consumers are ______ to buy at different prices.','According to the law of supply, when the price of a product goes up, producers usually ______.','A market reaches equilibrium when the quantity demanded is ______ the quantity supplied at a certain price.','If the price of a good rises and the quantity demanded falls only a little, the demand for this good is ______.','Which of the following factors would most likely cause an increase in the demand for a normal good?'],
 o:[['able and willing','forced and required','eager but unable','reluctant and unwilling'],
 ['reduce the quantity supplied','increase the quantity supplied','stop producing the product','keep the quantity supplied unchanged'],
 ['greater than','smaller than','equal to','different from'],
@@ -406,7 +433,7 @@ tr:[['e2c','Supply and demand are the most important concepts in economics.','�
 ['e2c','Demand for a good is said to be elastic if the quantity demanded responds substantially to changes in the price. Demand is said to be inelastic if the quantity demanded responds only slightly to changes in the price.','如果需求量对价格变化反应很大，那么这种商品的需求就被称为富有弹性。如果需求量对价格变化反应很小，那么这种需求就被称为缺乏弹性。'],
 ['e2c','The price of any good adjusts to bring the quantity supplied and the quantity demanded for that good into balance.','任何一种商品的价格都会进行调整，以使该商品的供给量和需求量达到平衡。'],
 ['e2c','Goods with close substitutes tend to have more elastic demand because it is easier for consumers to switch from that good to others. For example, butter and margarine are easily substitutable. A small increase in the price of butter, assuming the price of margarine is held fixed, causes the quantity of butter sold to fall by a large amount.','替代品较多的商品往往需求更富有弹性，因为消费者更容易从一种商品转向其他商品。例如，黄油和人造黄油很容易相互替代。假设人造黄油的价格保持不变，黄油价格的小幅上涨会导致黄油的销售量大幅下降。']]},
-4:{cn:'成本与利润',en:'Costs and Profit',mc:['B','C','B','B','B'],q:['According to the law of diminishing marginal utility, which of the following statement is correct?','A graduate runs his own small shop. He does not draw salary from the shop, but he could earn 3000 yuan monthly if he works for other companies. This forgone salary belongs to ______.','Which of the following descriptions about sunk cost is true?','The law of diminishing returns indicates that ______.','If a streetfood vendor gains total revenue of $600, his explicit costs are $200, and his implicit costs equal $150. What is his economic profit?'],
+4:{cn:'成本与利润',en:'Costs and Profit',mc:['B','C','B','B','B'], ex: ["边际效用递减规律：随着消费量增加，每多消费一单位商品带来的额外满足逐渐下降，故选 B。","毕业生放弃的 3000 元月薪是没有实际支付、但已放弃的机会成本，属隐性成本（implicit cost），故选 C。","沉没成本是已经发生且无法收回的支出，做未来决策时不应计入，故选 B。","边际报酬递减：其他投入不变时，持续增加某一投入，其新增产出最终会下降，故选 B。","经济利润=总收入-显性成本-隐性成本=600-200-150=250 美元，故选 B。"],q:['According to the law of diminishing marginal utility, which of the following statement is correct?','A graduate runs his own small shop. He does not draw salary from the shop, but he could earn 3000 yuan monthly if he works for other companies. This forgone salary belongs to ______.','Which of the following descriptions about sunk cost is true?','The law of diminishing returns indicates that ______.','If a streetfood vendor gains total revenue of $600, his explicit costs are $200, and his implicit costs equal $150. What is his economic profit?'],
 o:[['Total utility keeps decreasing when people consume more goods','The extra satisfaction brought by each additional unit consumed gradually falls','Marginal utility must become negative as consumption rises','Consumers will stop buying goods once marginal utility starts to drop'],
 ['explicit cost','sunk cost','implicit cost','marginal cost'],
 ['Sunk cost should be fully considered when making future decisions','Sunk cost is money already spent and cannot be recovered','Rent you need to pay next month is a typical sunk cost','Sunk cost is one kind of explicit cost that must be counted into profit calculation'],
@@ -417,7 +444,7 @@ tr:[['c2e','效用指个体从商品与服务的消费中获得的主观价值�
 ['c2e','总效用是消费者消费一定数量商品所得到的全部满足感，是每一个消费单位边际效用的累积总和。','Total utility is the overall satisfaction a consumer gets from consuming a certain quantity of goods, and it is the cumulative sum of the marginal utilities from each consumed unit.'],
 ['c2e','边际成本代表企业每多生产一单位产出时发生的总成本变动，它能够帮助经营者判断是否应当继续扩大生产规模。','Marginal cost represents the change in total cost that occurs when a firm produces one additional unit of output, and it can help operators judge whether they should further expand their production scale.'],
 ['c2e','企业的经济利润是销售收入扣除所有显性成本与隐性成本之后剩余的收益。','A firm\u2019s economic profit is the gain that remains after subtracting both explicit costs and implicit costs from its sales revenue.']]},
-5:{cn:'市场竞争',en:'Market Competition',mc:['B','B','A','B','B'],q:['In a perfectly competitive market, firms are called "price takers" because they ______.','A profit-maximizing firm should continue to produce as long as its marginal revenue ______ marginal cost.','In the prisoner\u2019s dilemma, two rational players end up with a worse outcome than if they had cooperated because each player ______.','A public good is characterized by two key features: non-excludability and ______.','Which of the following best describes the free-rider problem?'],
+5:{cn:'市场竞争',en:'Market Competition',mc:['B','B','A','B','B'], ex: ["完全竞争市场上企业数量众多、产品同质，单个企业无法影响价格，只能接受市场决定的价格，故选 B。","利润最大化原则：只要边际收益大于或等于边际成本（MR≥MC），企业就应继续生产，故选 B。","囚徒困境中，背叛（defect）是每个参与者的支配策略，导致双方整体结果更差，故选 A。","公共物品的两个关键特征是“非排他性”和“非竞争性”，故选 B（non-rivalry in consumption）。","搭便车指人们不付费也能享受公共物品，导致私人市场供给不足，需要政府提供，故选 B。"],q:['In a perfectly competitive market, firms are called "price takers" because they ______.','A profit-maximizing firm should continue to produce as long as its marginal revenue ______ marginal cost.','In the prisoner\u2019s dilemma, two rational players end up with a worse outcome than if they had cooperated because each player ______.','A public good is characterized by two key features: non-excludability and ______.','Which of the following best describes the free-rider problem?'],
 o:[['can set any price they want to maximize profit','must accept the market price determined by supply and demand','compete mainly by advertising and product differentiation','are protected by government regulations from price competition'],
 ['is less than','is greater than or equal to','is unrelated to','falls below'],
 ['has a dominant strategy to defect','cannot understand the other player\u2019s choice','is forced by law to confess','prefers cooperation over personal gain'],
@@ -428,7 +455,7 @@ tr:[['e2c','A market is an organization consisting of the buyers and sellers of 
 ['e2c','At the profit-maximizing point, the firm chooses output and inputs with the goal of achieving maximum economic profits.','在利润最大化点，企业选择产出和投入，以实现最大化的经济利润。'],
 ['e2c','In the prisoner\u2019s dilemma, each player has an incentive to defect, even though cooperation would make both players better off.','在囚徒困境中，每个参与者都有动机选择背叛，尽管合作会使双方都变得更好。'],
 ['e2c','Public goods are goods that are non-excludable and non-rivalrous, which means that people cannot be prevented from using them and one person\'s use does not reduce their availability to others.','公共物品是具有非排他性和非竞争性的物品，这意味着人们无法被阻止使用它们，而且一个人的使用不会减少其他人对它们的可用性。']]},
-6:{cn:'生产要素',en:'Factors of Production',mc:['B','C','B','A','B'],q:['According to the passage, why are labor, capital, and land called factors of production?','What does the income of different production factors refer to?','Why is the demand for production factors called derived demand?','How may artificial intelligence and automation influence the demand for production factors?','A company decides to use more machines and fewer workers to produce its products. Which economic concept best explains this decision?'],
+6:{cn:'生产要素',en:'Factors of Production',mc:['B','C','B','A','B'], ex: ["生产要素是企业用来生产商品和服务的投入资源（劳动、资本、土地），故选 B。","要素收入的对应关系：劳动得工资、资本得利息、土地得租金，故选 C。","企业需要生产要素是为了生产能卖出去的商品和服务，要素需求由产品需求派生而来，故选 B。","人工智能和自动化在部分生产过程中会增加资本需求、减少对简单劳动的需求，故选 A。","企业根据要素相对价格用机器替代工人，属于要素替代（factor substitution），故选 B。"],q:['According to the passage, why are labor, capital, and land called factors of production?','What does the income of different production factors refer to?','Why is the demand for production factors called derived demand?','How may artificial intelligence and automation influence the demand for production factors?','A company decides to use more machines and fewer workers to produce its products. Which economic concept best explains this decision?'],
 o:[['Because they are mainly consumed by households.','Because they are resources used by firms to produce goods and services.','Because they can only be found in agricultural production.','Because they determine the prices of final products directly.'],
 ['Labor earns rent, capital earns wages, and land earns interest.','Labor earns interest, capital earns rent, and land earns wages.','Labor earns wages, capital earns interest, and land earns rent.','Labor, capital, and land receive the same type of income.'],
 ['Because firms demand factors mainly to satisfy their own consumption needs.','Because the demand for factors comes from the demand for the goods and services they help produce.','Because the demand for factors is independent of market demand.','Because factor demand always increases when factor prices rise.'],
@@ -439,7 +466,7 @@ tr:[['c2e','由于人口结构的变化，一些行业面临劳动力短缺，�
 ['c2e','人工智能技术的应用使一些企业减少了对简单劳动的需求，同时增加了对高技能劳动者和资本设备的需求。','The application of artificial intelligence technology has enabled some companies to reduce their demand for low-skilled labor while increasing their demand for skilled workers and capital equipment.'],
 ['c2e','当劳动力成本不断上升时，一些制造企业可能会选择使用更多自动化设备，以降低生产成本。','When labor costs continue to rise, some manufacturing companies may choose to use more automated equipment to reduce production costs.'],
 ['c2e','消费者对新能源汽车需求的增长推动了电池、技术人才和生产设备等相关生产要素需求的增加。','The growing demand for new energy vehicles has increased the demand for related production factors, such as batteries, skilled workers, and production equipment.']]},
-7:{cn:'GDP 与经济周期',en:'GDP and Business Cycle',mc:['B','B','C','B','C'],q:['Which of the following statements correctly illustrates the difference between GDP and GNP?','Real GDP differs from nominal GDP mainly because real GDP ______.','According to the expenditure-approach formula of GDP (GDP=C+I+G+(X-M)), the letter M stands for ______.','National income is the total income gained by a country\u2019s residents and businesses, which consists of ______.','Which of the following activities belongs to national income redistribution according to the textbook?'],
+7:{cn:'GDP 与经济周期',en:'GDP and Business Cycle',mc:['B','B','C','B','C'], ex: ["GDP 按“境内生产”统计：外国工厂在中国境内生产的产品计入中国 GDP，故选 B；GNP 按国民归属统计。","实际 GDP 按基期价格调整产出价值，剔除了通货膨胀等价格水平变动的影响，故选 B。","支出法公式 GDP=C+I+G+(X-M) 中，M 代表进口（Import），故选 C。","国民收入由工资、利息、租金和利润等要素收入构成，故选 B。","政府对低收入群体的福利补贴属于转移支付，是国民收入再分配；工资、租金、利息属于初次分配，故选 C。"],q:['Which of the following statements correctly illustrates the difference between GDP and GNP?','Real GDP differs from nominal GDP mainly because real GDP ______.','According to the expenditure-approach formula of GDP (GDP=C+I+G+(X-M)), the letter M stands for ______.','National income is the total income gained by a country\u2019s residents and businesses, which consists of ______.','Which of the following activities belongs to national income redistribution according to the textbook?'],
 o:[['GDP focuses on the ownership of production assets while GNP focuses on production locations','Production made by a foreign-owned factory operating within China counts toward China\u2019s GDP','GNP equals GDP minus net income from abroad','Income earned by Chinese citizens working overseas is included in China\u2019s GDP'],
 ['counts only the income of domestic residents','adjusts the output value for changes in price levels such as inflation','includes imports and excludes exports','takes foreign net income into full consideration'],
 ['government military spending','money supply of the whole country','goods and services imported from other countries','total manufacturing output'],
@@ -450,7 +477,7 @@ tr:[['e2c','The national income distribution system adopted by most countries is
 ['e2c','For those people who are engaged in activities in the field of intangible production, such as national administrative personnel, military personnel, cultural and artistic workers, teachers, and medical workers, their income is formed through the redistribution of national income.','对于从事无形生产领域活动的人员，如国家行政人员、军事人员、文艺工作者、教师、医务工作者等，其收入是通过国民收入再分配形成的。'],
 ['e2c','After the initial distribution and redistribution, national income is divided into accumulation and consumption funds according to its ultimate use, which are used for accumulation and consumption respectively.','经过初次分配和再分配后，国民收入按照最终用途分为积累基金和消费基金，分别用于积累和消费。'],
 ['e2c','China\'s GDP has grown from 54 trillion yuan to 114 trillion yuan to account for 18.5 percent of the world economy, up 7.2 percentage points.','中国国内生产总值从 54 万亿元增长到 114 万亿元，占世界经济比重达到 18.5%，提升 7.2 个百分点。']]},
-8:{cn:'经济增长与经济周期',en:'Economic Growth & Business Cycle',mc:['B','C','B','C','A'],q:['Which of the following is the best definition of economic growth?','During which phase of the business cycle does real GDP reach its lowest point before recovery begins?','A recession is typically defined as a decline in real GDP for at least:','Which of the following is most likely to be a leading economic indicator?','What is the term for the maximum sustainable level of output an economy can produce without causing inflation to accelerate?'],
+8:{cn:'经济增长与经济周期',en:'Economic Growth & Business Cycle',mc:['B','C','B','C','A'], ex: ["经济增长指一个国家实际 GDP 的持续增长，而非短期的支出或价格波动，故选 B。","经济周期的谷底（trough）是实际 GDP 达到最低点、即将开始复苏的阶段，故选 C。","衰退的常见定义是实际 GDP 连续两个季度下降，故选 B。","建筑许可和股价属于领先指标，能预示未来经济走势；失业率多为滞后指标，CPI 是同步或滞后指标，故选 C。","在不引发通胀加速的前提下，经济能持续生产的最大产出水平称为潜在产出（Potential GDP），故选 A。"],q:['Which of the following is the best definition of economic growth?','During which phase of the business cycle does real GDP reach its lowest point before recovery begins?','A recession is typically defined as a decline in real GDP for at least:','Which of the following is most likely to be a leading economic indicator?','What is the term for the maximum sustainable level of output an economy can produce without causing inflation to accelerate?'],
 o:[['A short-term increase in consumer spending','A sustained increase in a country\u2019s real GDP over time','A temporary rise in the inflation rate','A decline in the unemployment rate during a recession'],
 ['Expansion','Peak','Trough','Boom'],
 ['One month','Two consecutive quarters','Five years','One fiscal year'],
@@ -461,7 +488,7 @@ tr:[['c2e','经济增长通常用实际国内生产总值（GDP）的增长率�
 ['c2e','当经济进入衰退期时，失业率上升，消费者支出下降。','When the economy enters a recession, the unemployment rate rises and consumer spending falls.'],
 ['c2e','政府通常通过财政政策和货币政策来平抑经济周期的波动。','Governments usually use fiscal policy and monetary policy to smooth out fluctuations in the business cycle.'],
 ['c2e','潜在产出是指在不引发通货膨胀加速的情况下，经济能够持续生产的最大产出水平。','Potential output refers to the maximum level of output an economy can sustainably produce without causing inflation to accelerate.']]},
-9:{cn:'宏观政策',en:'Macroeconomic Policy',mc:['B','B','B','A','C'],q:['What is the primary reason for government intervention in modern economies?','Which of the following best illustrates the government\u2019s role in providing public goods and services?','What is the primary purpose of monetary policy implemented by central banks?','In the context of fiscal policy, which of the following scenarios would most likely require the implementation of a contractionary fiscal policy?','Which of the following best describes the primary goal of macroeconomic policy?'],
+9:{cn:'宏观政策',en:'Macroeconomic Policy',mc:['B','B','B','A','C'], ex: ["政府干预现代经济的首要原因是市场失灵（外部性、公共物品、垄断等），故选 B。","修建全国性高铁网络属于政府提供公共物品和公共服务的典型例子，故选 B；反垄断属市场监管。","货币政策是央行通过调节货币供应量、信贷与利率来实现宏观经济稳定，故选 B。","通货膨胀高企、经济过热时，应采用紧缩性财政政策为经济降温，故选 A。","宏观经济政策的首要目标是稳定经济增长并控制通货膨胀，故选 C。"],q:['What is the primary reason for government intervention in modern economies?','Which of the following best illustrates the government\u2019s role in providing public goods and services?','What is the primary purpose of monetary policy implemented by central banks?','In the context of fiscal policy, which of the following scenarios would most likely require the implementation of a contractionary fiscal policy?','Which of the following best describes the primary goal of macroeconomic policy?'],
 o:[['To increase corporate profits','To address market failure','To reduce international trade','To eliminate private businesses'],
 ['Setting a maximum price for essential commodities to prevent price gouging','Building a nationwide high-speed railway network','Adjusting interest rates to control inflation','Enforcing anti-monopoly laws to break up large corporations'],
 ['To directly control the prices of all goods and services in the economy.','To regulate the money supply and credit conditions to achieve macroeconomic stability.','To replace fiscal policy as the sole tool for economic management.','To eliminate all forms of unemployment regardless of economic conditions.'],
@@ -482,10 +509,205 @@ const $=s=>document.querySelector(s);
 function show(v){document.querySelectorAll('.view').forEach(x=>x.classList.remove('show'));$('#'+v).classList.add('show');}
 function goHome(){try{if(window.parent&&window.parent!==window&&parent.showHome)parent.showHome();else location.href='../index.html';}catch(e){location.href='../index.html';}}
 function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
-function fmt(sec){const m=Math.max(0,Math.floor(sec/60)),s=Math.max(0,Math.floor(sec%60));return String(m).padStart(2,'0')+':'+String(s).padStart(2,'0');}
+function norm(s){return String(s==null?'':s).replace(/\s+/g,' ').trim().toLowerCase();}
+function fmt(sec){const t=Math.max(0,Math.floor(sec)),h=Math.floor(t/3600),m=Math.floor(t%3600/60),s=t%60;return (h?String(h).padStart(2,'0')+':':'')+String(m).padStart(2,'0')+':'+String(s).padStart(2,'0');}
+/* 时长文案：30 分钟 / 1 小时 30 分钟 */
+function durText(min){const v=Math.max(0,Math.round(+min||0)),h=Math.floor(v/60),m=v%60;return h?(h+' 小时'+(m?' '+m+' 分钟':'')):(m+' 分钟');}
 function clearPolls(){if(pollTimer){clearInterval(pollTimer);pollTimer=null;} if(clockTimer){clearInterval(clockTimer);clockTimer=null;}}
 function openModal(title,msg,btns){$('#mTitle').textContent=title;$('#mMsg').innerHTML=msg;$('#mBtns').innerHTML=btns; $('#modal').classList.add('show');}
 function closeModal(){$('#modal').classList.remove('show');}
+
+/* ================= 结果整理（屏幕显示 与 Word 导出 共用） ================= */
+function mcView(m,mi){
+  const i=m.q?m.q-1:mi;
+  const qn=m.q||(i+1);
+  const bank=QUIZ[cur]||{};
+  const bankStem=bank.q?bank.q[i]:'';
+  const stem=m.stem||bankStem||'';
+  /* 题干与当前题库不一致：题目在交卷后被改过，选项对不上，只保留字母 */
+  const stale=!!m.stem&&!!bankStem&&norm(m.stem)!==norm(bankStem);
+  const opts=stale?[]:(Array.isArray(m.opts)&&m.opts.length?m.opts:((bank.o&&bank.o[i])||[]));
+  return {i:i,qn:qn,stem:stem,stale:stale,opts:opts,
+    ansKey:String(m.ans||m.answer||''),pickKey:String(m.picked||m.selected||''),
+    right:!!m.right,exTxt:(bank.ex&&bank.ex[i])||''};
+}
+function trView(t,i){
+  const bankTr=(QUIZ[cur]&&QUIZ[cur].tr&&QUIZ[cur].tr[i])||null;
+  const dir=t.dir||(bankTr?bankTr[0]:'e2c');
+  /* 服务器给了方向但与本地区库不一致时，不用本地原句，避免张冠李戴 */
+  const dirOK=!t.dir||!bankTr||t.dir===bankTr[0];
+  return {i:i,dir:dir,src:t.src||(bankTr&&dirOK?bankTr[1]:''),answer:t.answer||'',ref:t.ref||''};
+}
+
+/* ================= 本章测试 Word 导出（纯前端生成 .docx） ================= */
+function getUser(){
+  try{const raw=localStorage.getItem('quiz_user');return raw?JSON.parse(raw):{};}catch(e){return {};}
+}
+function xmlEsc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+let __crcTable=null;
+function crc32(u8){
+  if(!__crcTable){__crcTable=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=(c&1)?(0xEDB88320^(c>>>1)):(c>>>1);__crcTable[n]=c>>>0;}}
+  let c=0xFFFFFFFF;
+  for(let i=0;i<u8.length;i++)c=__crcTable[(c^u8[i])&0xFF]^(c>>>8);
+  return (c^0xFFFFFFFF)>>>0;
+}
+function zipStore(entries){
+  const enc=new TextEncoder();
+  const now=new Date();
+  const dosTime=((now.getHours()<<11)|(now.getMinutes()<<5)|Math.floor(now.getSeconds()/2))&0xFFFF;
+  const dosDate=((((now.getFullYear()-1980)&0x7F)<<9)|((now.getMonth()+1)<<5)|now.getDate())&0xFFFF;
+  const items=entries.map(e=>({name:enc.encode(e.name),data:(e.data instanceof Uint8Array)?e.data:enc.encode(e.data)}));
+  const parts=[];const centrals=[];let offset=0;
+  items.forEach(it=>{
+    const h=new Uint8Array(30+it.name.length);const dv=new DataView(h.buffer);
+    dv.setUint32(0,0x04034b50,true);dv.setUint16(4,20,true);dv.setUint16(6,0x0800,true);dv.setUint16(8,0,true);
+    dv.setUint16(10,dosTime,true);dv.setUint16(12,dosDate,true);
+    dv.setUint32(14,crc32(it.data),true);
+    dv.setUint32(18,it.data.length,true);dv.setUint32(22,it.data.length,true);
+    dv.setUint16(26,it.name.length,true);dv.setUint16(28,0,true);
+    h.set(it.name,30);
+    parts.push(h,it.data);
+    const c=new Uint8Array(46+it.name.length);const cv=new DataView(c.buffer);
+    cv.setUint32(0,0x02014b50,true);cv.setUint16(4,20,true);cv.setUint16(6,20,true);cv.setUint16(8,0x0800,true);
+    cv.setUint16(10,0,true);cv.setUint16(12,dosTime,true);cv.setUint16(14,dosDate,true);
+    cv.setUint32(16,crc32(it.data),true);cv.setUint32(20,it.data.length,true);cv.setUint32(24,it.data.length,true);
+    cv.setUint16(28,it.name.length,true);cv.setUint16(30,0,true);cv.setUint16(32,0,true);
+    cv.setUint16(34,0,true);cv.setUint16(36,0,true);cv.setUint32(38,0,true);cv.setUint32(42,offset,true);
+    c.set(it.name,46);centrals.push(c);
+    offset+=h.length+it.data.length;
+  });
+  const cdSize=centrals.reduce((a,b)=>a+b.length,0);
+  const eocd=new Uint8Array(22);const ev=new DataView(eocd.buffer);
+  ev.setUint32(0,0x06054b50,true);ev.setUint16(4,0,true);ev.setUint16(6,0,true);
+  ev.setUint16(8,items.length,true);ev.setUint16(10,items.length,true);
+  ev.setUint32(12,cdSize,true);ev.setUint32(16,offset,true);ev.setUint16(20,0,true);
+  const all=parts.concat(centrals,[eocd]);
+  const total=all.reduce((a,b)=>a+b.length,0);
+  const out=new Uint8Array(total);let p=0;
+  all.forEach(a=>{out.set(a,p);p+=a.length;});
+  return out;
+}
+function wRun(t,o){
+  o=o||{};const sz=o.sz||21;
+  const rPr='<w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:eastAsia="宋体" w:cs="Times New Roman"/>'+
+    (o.b?'<w:b/>':'')+(o.color?'<w:color w:val="'+o.color+'"/>':'')+
+    '<w:sz w:val="'+sz+'"/><w:szCs w:val="'+sz+'"/></w:rPr>';
+  return '<w:r>'+rPr+'<w:t xml:space="preserve">'+xmlEsc(t)+'</w:t></w:r>';
+}
+function wPara(runs,o){
+  o=o||{};const sz=o.sz||21;
+  const pRPr='<w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:eastAsia="宋体"/>'+
+    (o.b?'<w:b/>':'')+'<w:sz w:val="'+sz+'"/><w:szCs w:val="'+sz+'"/></w:rPr>';
+  let ppr='<w:pPr>';
+  if(o.border)ppr+='<w:pBdr><w:bottom w:val="single" w:sz="6" w:space="2" w:color="D4AF37"/></w:pBdr>';
+  ppr+='<w:spacing w:before="'+(o.before||0)+'" w:after="'+(o.after||0)+'" w:line="'+(o.line||300)+'" w:lineRule="auto"/>';
+  if(o.indent)ppr+='<w:ind w:left="'+o.indent+'"/>';
+  if(o.align)ppr+='<w:jc w:val="'+o.align+'"/>';
+  ppr+=pRPr+'</w:pPr>';
+  const list=Array.isArray(runs)?runs:[{t:runs}];
+  const body=list.map(x=>wRun(x.t,{b:o.b?o.b:x.b,color:x.color,sz:x.sz||sz})).join('');
+  return '<w:p>'+ppr+body+'</w:p>';
+}
+function reportDocXml(r){
+  const u=getUser();
+  const nm=r.name||u.name||u.student_name||'';
+  const no=r.student_no||u.student_no||u.no||'';
+  const cl=r.class_name||r.cls||u.class_name||u.className||u.cls||'';
+  const trs=r.trans_scores||[];
+  const mc=r.mc||[], tr=r.trans||[];
+  const B=[];
+  B.push(wPara([{t:'《财经基础英语》第 '+cur+' 章 · '+((QUIZ[cur]||{}).cn||''),b:1,sz:32}],{align:'center',after:40,line:260}));
+  B.push(wPara([{t:'章节测试成绩与答题详情 / Quiz Report',b:1,sz:22,color:'7A6215'}],{align:'center',after:180,line:260}));
+  const meta=[];
+  if(nm)meta.push('姓名：'+nm);
+  if(cl)meta.push('班级：'+cl);
+  if(no)meta.push('学号：'+no);
+  if(meta.length)B.push(wPara([{t:meta.join('　　'),sz:21}],{after:40}));
+  const when=r.submitted_at?new Date(r.submitted_at):new Date();
+  B.push(wPara([{t:'生成时间：'+when.toLocaleString('zh-CN'),sz:18,color:'666666'}],{after:160}));
+  B.push(wPara([{t:'总分 '},{t:String(r.total==null?'':r.total),b:1,sz:30,color:'B8860B'},{t:' / 50　　'+level(r.total==null?0:r.total),sz:21}],{after:30,border:false}));
+  B.push(wPara([{t:'单选 '+(r.mc_score||0)+' / 25　　翻译 '+(r.trans_score||0)+' / 25',sz:20,color:'444444'}],{after:220,border:true}));
+  B.push(wPara([{t:'一、单项选择（每题 5 分，共 25 分）',b:1,sz:24,color:'1F3864'}],{before:120,after:100}));
+  mc.forEach((m,mi)=>{
+    const v=mcView(m,mi);
+    B.push(wPara([{t:v.qn+'. ',b:1},{t:v.stem,b:1}],{after:60,line:280}));
+    v.opts.forEach((op,j)=>{
+      const k=KEYS[j]||String.fromCharCode(65+j);
+      const isAns=k===v.ansKey, isPick=k===v.pickKey;
+      const runs=[{t:k+'. '+op,color:isAns?'1E7B45':(isPick?'B03A2E':'333333'),sz:19}];
+      if(isAns)runs.push({t:'　【正确答案】',color:'1E7B45',b:1,sz:18});
+      if(isPick)runs.push({t:'　【你的选择】',color:'B03A2E',b:1,sz:18});
+      B.push(wPara(runs,{after:30,indent:220,line:280}));
+    });
+    B.push(wPara([{t:'你的答案：',b:1,sz:19},{t:v.pickKey||'未作答',color:'B03A2E',sz:19},{t:'　　正确答案：',b:1,sz:19},{t:v.ansKey||'',color:'1E7B45',b:1,sz:19},{t:'　　得分：'+(v.right?'5':'0')+' / 5',sz:19}],{before:40,after:40,line:280}));
+    if(v.stale)B.push(wPara([{t:'注：该题自你作答后题库已更新，选项内容不再对应，仅保留作答字母。',sz:17,color:'999999'}],{after:20,line:260}));
+    if(v.exTxt)B.push(wPara([{t:'解析：',b:1,sz:18,color:'7A6215'},{t:v.exTxt,sz:18,color:'555555'}],{after:60,line:260,indent:220}));
+  });
+  B.push(wPara([{t:'二、翻译（每题 5 分，共 25 分；AI 评分 0~5/句）',b:1,sz:24,color:'1F3864'}],{before:220,after:100}));
+  tr.forEach((t,i)=>{
+    const v=trView(t,i);
+    const sc=trs[i]||{score:t.score||0,comment:t.comment||''};
+    B.push(wPara([{t:(i+1)+'. '+(v.dir==='e2c'?'英译中':'中译英'),b:1},{t:'　　得分：'+sc.score+' / 5',sz:19,color:'7A6215'}],{before:80,after:30}));
+    if(v.src)B.push(wPara([{t:'原句：',b:1,sz:19},{t:v.src,sz:19}],{after:20,line:280,indent:220}));
+    B.push(wPara([{t:'你的译文：',b:1,sz:19},{t:v.answer||'（未作答）',sz:19,color:v.answer?'444444':'B03A2E'}],{after:20,line:280,indent:220}));
+    B.push(wPara([{t:'参考答案：',b:1,sz:19},{t:v.ref,sz:19,color:'1E7B45'}],{after:20,line:280,indent:220}));
+    if(sc.comment)B.push(wPara([{t:'AI 评语：',b:1,sz:18,color:'1F6FA8'},{t:sc.comment,sz:18,color:'4A7FA8'}],{after:60,line:260,indent:220}));
+  });
+  B.push(wPara([{t:'本报告由「财经基础英语互动学习平台」测试中心自动生成，内容与在线成绩页一致。',sz:16,color:'999999'}],{before:260,after:0,align:'center',line:240}));
+  const doc='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'+
+    '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>'+B.join('')+
+    '<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134" w:header="720" w:footer="720" w:gutter="0"/></w:sectPr>'+
+    '</w:body></w:document>';
+  return doc;
+}
+function reportDocxBytes(r){
+  const CT='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'+
+    '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'+
+    '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'+
+    '<Default Extension="xml" ContentType="application/xml"/>'+
+    '<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>'+
+    '<Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/>'+
+    '</Types>';
+  const RELS='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'+
+    '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+
+    '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/>'+
+    '</Relationships>';
+  const DRELS='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'+
+    '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+
+    '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>'+
+    '</Relationships>';
+  const STYLES='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'+
+    '<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">'+
+    '<w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:eastAsia="宋体" w:cs="Times New Roman"/><w:sz w:val="21"/><w:szCs w:val="21"/></w:rPr></w:rPrDefault>'+
+    '<w:pPrDefault><w:pPr><w:spacing w:after="120" w:line="300" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults>'+
+    '<w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/></w:style>'+
+    '</w:styles>';
+  return zipStore([
+    {name:'[Content_Types].xml',data:CT},
+    {name:'_rels/.rels',data:RELS},
+    {name:'word/document.xml',data:reportDocXml(r)},
+    {name:'word/styles.xml',data:STYLES},
+    {name:'word/_rels/document.xml.rels',data:DRELS}
+  ]);
+}
+function downloadReport(){
+  const r=window.__lastResult;
+  if(!r){openModal('暂无成绩','当前没有可导出的成绩记录。','<button class="btn" onclick="closeModal()">知道了</button>');return;}
+  try{
+    const bytes=reportDocxBytes(r);
+    const blob=new Blob([bytes],{type:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});
+    const u=getUser();
+    const tag=(r.student_no||u.student_no||u.no||'').toString().trim();
+    const fn='第'+cur+'章_'+(QUIZ[cur]||{}).cn+'_章节测试'+(tag?'_'+tag:'')+'.docx';
+    const a=document.createElement('a');
+    const url=URL.createObjectURL(blob);
+    a.href=url;a.download=fn;
+    document.body.appendChild(a);a.click();
+    setTimeout(()=>{try{URL.revokeObjectURL(url);a.remove();}catch(e){}},2000);
+  }catch(e){
+    openModal('生成失败','Word 文件生成失败：'+esc(e&&e.message||e),'<button class="btn" onclick="closeModal()">知道了</button>');
+  }
+}
 
 /* ================= 在线 API ================= */
 /* file:// 本地打开时 localStorage 可能被浏览器拒绝：登录态优先从 URL 参数（?t=&r=）读取，localStorage 作为线上补充 */
@@ -563,6 +785,28 @@ async function loadTeachDetail(){
 }
 
 /* ---------- 发起测试：下拉式（班级 / 章节 / 时长 + 历史记录） ---------- */
+/* 时长：小时 0–24 + 分钟 10–59（选 1 小时及以上时额外允许 00 分，便于设整点） */
+function minOpts(h,cur){
+  const arr=[];
+  if(h>0)arr.push(0);
+  for(let m=10;m<=59;m++)arr.push(m);
+  if(h>0&&cur<10&&cur>0)cur=10;
+  return arr.map(m=>'<option value="'+m+'"'+(m===cur?' selected':'')+'>'+String(m).padStart(2,'0')+'</option>').join('');
+}
+function syncMinOpts(){
+  const h=+$('#stHour').value||0;let cur=+$('#stMin').value;
+  if(!isFinite(cur)||cur<0)cur=30;
+  if(h===0&&cur<10)cur=10;
+  $('#stMin').innerHTML=minOpts(h,cur);
+}
+function curDuration(){
+  const h=+$('#stHour').value||0,m=+$('#stMin').value||0;
+  return h*60+m;
+}
+function updDurHint(){
+  const v=curDuration(),el=$('#stDurHint');if(!el)return;
+  el.textContent='共 '+v+' 分钟'+(v>=60?'（'+durText(v)+'）':'');
+}
 async function renderStartPanel(){
   const box=$('#teachDetail');
   box.innerHTML='<div class="td-box"><div class="empty">加载班级…</div></div>';
@@ -577,7 +821,11 @@ async function renderStartPanel(){
     '<select class="tselect" id="stCh" style="flex:1;min-width:150px"><option value="">请选择章节</option>'+
     Object.keys(QUIZ).map(n=>'<option value="'+n+'">第 '+n+' 章 · '+QUIZ[n].cn+'</option>').join('')+'</select></div>';
   h+='<div class="cls-row"><span class="nm" style="min-width:52px">时长</span>'+
-    '<input class="tinput" id="stMin" type="number" min="1" max="120" value="30" style="max-width:110px"> 分钟'+
+    '<select class="tselect" id="stHour" style="max-width:88px">'+Array.from({length:25},(_,i)=>'<option value="'+i+'"'+(i===0?' selected':'')+'>'+i+'</option>').join('')+'</select>'+
+    '<span style="font-size:13px;color:var(--sub)">小时</span>'+
+    '<select class="tselect" id="stMin" style="max-width:88px">'+minOpts(0,30)+'</select>'+
+    '<span style="font-size:13px;color:var(--sub)">分钟</span>'+
+    '<span id="stDurHint" style="font-size:13px;color:var(--gold2);font-weight:800"></span>'+
     (IS_ADMIN?'':'<button class="tbtn ok" onclick="tStartD()">开始测试</button>'+
     '<button class="tbtn warn" onclick="tEndD()">结束公布</button>')+'</div>';
   h+='<div id="stStatus" class="st"></div></div>';
@@ -587,6 +835,9 @@ async function renderStartPanel(){
   box.innerHTML=h;
   $('#stCls').addEventListener('change',loadStartStatus);
   $('#stCh').addEventListener('change',loadStartStatus);
+  $('#stHour').addEventListener('change',()=>{syncMinOpts();updDurHint();});
+  $('#stMin').addEventListener('change',updDurHint);
+  updDurHint();
   loadStartStatus();
   loadHistory();
 }
@@ -605,8 +856,8 @@ async function tStartD(){
   const cid=$('#stCls').value,ch=+$('#stCh').value;
   if(!cid)return msgT('请先选择班级','');
   if(!ch)return msgT('请先选择章节','');
-  const min=Math.max(1,Math.min(120,+$('#stMin').value||30));
-  if(!confirm('开始第 '+ch+' 章测试？该班 '+min+' 分钟统一倒计时，到点自动收卷。'))return;
+  const min=Math.max(10,Math.min(1499,curDuration()||30));
+  if(!confirm('开始第 '+ch+' 章测试？该班 '+durText(min)+' 统一倒计时，到点自动收卷。'))return;
   try{await api('start_test',{class_id:cid,ch,minutes:min});msgT('测试已开始','ok');loadStartStatus();loadHistory();}catch(e){}
 }
 async function tEndD(){
@@ -622,7 +873,7 @@ async function loadHistory(){
     const d=await api('teacher_history');
     const items=d.items||[];
     if(!items.length){tb.innerHTML='<tr><td colspan="5" class="empty">暂无已结束测试记录</td></tr>';return;}
-    tb.innerHTML=items.map(x=>'<tr><td>'+esc(x.class_name)+'</td><td>第 '+x.ch+' 章 · '+(QUIZ[x.ch]?QUIZ[x.ch].cn:'')+'</td><td>'+x.duration_min+' 分</td><td>'+new Date(x.started_at).toLocaleString('zh-CN')+'</td><td>'+new Date(x.ended_at).toLocaleString('zh-CN')+'</td></tr>').join('');
+    tb.innerHTML=items.map(x=>'<tr><td>'+esc(x.class_name)+'</td><td>第 '+x.ch+' 章 · '+(QUIZ[x.ch]?QUIZ[x.ch].cn:'')+'</td><td>'+durText(x.duration_min||30)+'</td><td>'+new Date(x.started_at).toLocaleString('zh-CN')+'</td><td>'+new Date(x.ended_at).toLocaleString('zh-CN')+'</td></tr>').join('');
   }catch(e){tb.innerHTML='<tr><td colspan="5" class="empty">历史记录加载失败</td></tr>';}
 }
 function msgT(t,ok){openModal('提示',t,'<button class="btn" onclick="closeModal()">知道了</button>');}
@@ -650,8 +901,8 @@ async function loadClassScores(cid,cname){
   let h='<div class="td-box"><h3>'+esc(cname)+' · 成绩明细</h3>'+
     '<div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:12px">'+
     '<button class="tbtn min" onclick="openBoard()">查看成绩看板</button>'+
-    '<button class="tbtn min" onclick="exportScoresCsv()">下载 CSV</button></div>'+
-    '<div style="overflow-x:auto"><table><thead><tr><th>姓名</th><th>学号</th><th>单选(50)</th><th>翻译(50)</th><th>总分</th><th>提交时间</th></tr></thead><tbody>';
+    '<button class="tbtn min" onclick="exportScoresXlsx()">下载全班成绩表</button></div>'+
+    '<div style="overflow-x:auto"><table><thead><tr><th>姓名</th><th>学号</th><th>单选(25)</th><th>翻译(25)</th><th>总分(50)</th><th>提交时间</th></tr></thead><tbody>';
   if(!list.length)h+='<tr><td colspan="6" class="empty">暂无已交答卷</td></tr>';
   list.forEach(x=>{
     h+='<tr><td>'+esc(x.name)+'</td><td>'+esc(x.student_no)+'</td><td>'+x.mc_score+'</td><td>'+x.trans_score+'</td>'+
@@ -661,16 +912,16 @@ async function loadClassScores(cid,cname){
   box.innerHTML=h;
   window.__ov=o;
 }
-async function exportScoresCsv(){
+async function exportScoresXlsx(){
   const cs=window.__cs;if(!cs)return;
   try{
     const d=await api('export_scores',{ch:cs.ch,class_id:cs.cid});
-    const bin=atob(d.csv);
+    const bin=atob(d.xlsx);
     const arr=new Uint8Array(bin.length);
     for(let i=0;i<bin.length;i++)arr[i]=bin.charCodeAt(i);
-    const blob=new Blob([arr],{type:'text/csv;charset=utf-8'});
+    const blob=new Blob([arr],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
     const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=d.filename;a.click();
-    msgT('CSV 已下载','ok');
+    msgT('全班成绩表已下载','ok');
   }catch(e){msgT('下载失败：'+(e.message||''),'');}
 }
 /* ---------- 成绩看板弹框（拖动 / 全屏） ---------- */
@@ -685,7 +936,7 @@ function openBoard(){
   h+='<div class="b-sec"><h4>分数分布 Score Distribution</h4>';
   for(let i=0;i<10;i++){
     const cnt=o.dist[i]||0,ttl=o.submitted||1,p=Math.round(cnt/ttl*100);
-    h+='<div class="brow"><span class="lb">'+i*10+'–'+(i*10+9)+' 分</span><div class="bar"><div class="bar-bg" style="width:'+p+'%"></div></div><span class="vl">'+cnt+' 人 ('+p+'%)</span></div>';
+    h+='<div class="brow"><span class="lb">'+i*5+'–'+(i===9?'50':(i*5+4))+' 分</span><div class="bar"><div class="bar-bg" style="width:'+p+'%"></div></div><span class="vl">'+cnt+' 人 ('+p+'%)</span></div>';
   }
   h+='</div>';
   h+='<div class="b-sec"><h4>每题正确率（单选，共 5 题）</h4>';
@@ -738,7 +989,7 @@ function renderPick(){
     const el=document.createElement('div');el.className='ch-card';
     el.innerHTML='<div class="no">CHAPTER '+String(n).padStart(2,'0')+'</div>'+
       '<div class="cn">'+c.cn+'</div><div class="en">'+c.en+'</div>'+
-      '<div class="meta">5 单选 + 5 翻译 · '+TIME_MIN+' 分钟</div>';
+      '<div class="meta">5 单选 + 5 翻译 · 教师统一计时</div>';
     el.onclick=()=>startQuiz(+n);
     g.appendChild(el);
   });
@@ -776,8 +1027,9 @@ function checkStatusAndRoute(){
       api('my_result',{ch:cur}).then(m=>{
         if(m&&m.result){
           const rr=m.result;
-          openModal('本章测试已结束','你的成绩已公布：总分 <b style="color:var(--gold2)">'+rr.total+'</b> / 100。<br>点击查看详细得分、参考答案与 AI 评语。',
-            '<button class="btn" onclick="closeModal();renderResult(rr)">查看成绩详情</button>'+
+          window.__rr=rr;
+          openModal('本章测试已结束','你的成绩已公布：总分 <b style="color:var(--gold2)">'+rr.total+'</b> / 50。<br>点击查看详细得分、参考答案与 AI 评语。',
+            '<button class="btn" onclick="closeModal();renderResult(window.__rr)">查看成绩详情</button>'+
             '<button class="btn ghost" onclick="closeModal()">稍后查看</button>');
         }
         else{enterWait('本章测试已结束','教师已结束本测试，你未提交答卷，无法查看结果。',false);}
@@ -834,7 +1086,7 @@ function renderIdx(){
 function jump(i){curIdx=i;renderIdx();renderQ();}
 function nav(d){
   const n=curIdx+d;
-  if(n<0||n>9)return;
+  if(n<0||n>10)return;
   if(n===10){confirmSubmit();return;}
   curIdx=n;renderIdx();renderQ();
 }
@@ -843,7 +1095,7 @@ function renderQ(){
   const qCard=$('#qCard');
   if(curIdx<5){
     const i=curIdx;
-    qCard.innerHTML='<div class="q-no">MULTIPLE CHOICE · 每题 10 分</div><div class="q-type mc">单选 Multiple Choice</div>'+
+    qCard.innerHTML='<div class="q-no">MULTIPLE CHOICE · 每题 5 分</div><div class="q-type mc">单选 Multiple Choice</div>'+
       '<div class="stem"><b style="color:var(--gold2)">'+String(i+1)+'.</b> '+esc(c.q[i])+'</div>'+
       '<div class="opts">'+c.o[i].map((op,j)=>
         '<button class="opt'+(answers.mc[i]===j?' sel':'')+'" onclick="pickMc('+j+')">'+
@@ -950,7 +1202,7 @@ function localJudge(){
   let mcScore=0;
   const mcDetail=c.mc.map((ans,i)=>{
     const picked=answers.mc[i]===null?null:KEYS[answers.mc[i]];
-    const right=picked===ans;if(right)mcScore+=10;
+    const right=picked===ans;if(right)mcScore+=5;
     return {q:i+1,stem:c.q[i],ans,picked,right};
   });
   const trDetail=c.tr.map((t,i)=>({q:i+1,dir:t[0],src:t[1],ref:t[2],answer:answers.tr[i]||'',score:0,comment:''}));
@@ -959,6 +1211,7 @@ function localJudge(){
 
 /* ================= 结果页 ================= */
 function renderResult(r){
+  window.__lastResult=r;
   clearPolls();$('#timer').style.display='none';
   const ringR=58;window.__circ=2*Math.PI*ringR;
   const mc=r.mc||[], tr=r.trans||[], trs=(r.trans_scores||[]);
@@ -967,37 +1220,64 @@ function renderResult(r){
   '<div class="score-hero"><div class="score-ring"><svg viewBox="0 0 132 132">'+
     '<circle class="bg" cx="66" cy="66" r="'+ringR+'" fill="none" stroke-width="11"/>'+
     '<circle class="fg" id="ringFg" cx="66" cy="66" r="'+ringR+'" fill="none" stroke-width="11" stroke-dasharray="'+window.__circ+'" stroke-dashoffset="'+window.__circ+'"/>'+
-  '</svg><div class="num"><b id="scoreNum">0</b><span>/ 100</span></div></div>'+
+  '</svg><div class="num"><b id="scoreNum">0</b><span>/ 50</span></div></div>'+
   '<div class="score-info"><div class="lvl" id="lvl">评分中…</div>'+
-  '<div class="line">单选：<b>'+r.mc_score+'</b> / 50 分</div>'+
-  '<div class="line">翻译：<b>'+transScore+'</b> / 50 分</div>'+
+  '<div class="line">单选：<b>'+r.mc_score+'</b> / 25 分</div>'+
+  '<div class="line">翻译：<b>'+transScore+'</b> / 25 分</div>'+
   '<div class="line" style="color:var(--dim)">第 '+cur+' 章 · '+QUIZ[cur].cn+'</div></div></div>'+
   '<div class="r-block"><div class="r-title">I · 多项选择 Multiple Choice</div>'+
-  mc.map(m=>'<div class="r-item '+(m.right?'ok':'bad')+'"><div class="q-line">'+
+  mc.map((m,mi)=>{
+    const v=mcView(m,mi);
+    const stem=esc(v.stem);
+    const exTxt=v.exTxt;
+    const stale=v.stale;
+    const opts=v.opts;
+    const ansKey=v.ansKey;
+    const pickKey=v.pickKey;
+    let optHTML='';
+    for(let j=0;j<opts.length;j++){
+      const k=KEYS[j]||String.fromCharCode(65+j);
+      const isAns=k===ansKey, isPick=k===pickKey;
+      optHTML+='<div class="optline'+(isAns?' is-ans':'')+(isPick&&!isAns?' is-pick':'')+'">'+
+        '<span class="k">'+k+'</span><span class="tx">'+esc(opts[j])+'</span>'+
+        (isAns?'<span class="tag ok">正确答案</span>':'')+
+        (isPick?'<span class="tag no">你的选择</span>':'')+
+        '</div>';
+    }
+    if(optHTML)optHTML='<div class="optlist">'+optHTML+'</div>';
+    return '<div class="r-item '+(m.right?'ok':'bad')+'"><div class="q-line">'+
     '<span class="mark">'+(m.right?'✓':'✕')+'</span>'+
-    '<span style="flex:1">'+(m.q)+'. '+esc(m.stem)+'</span>'+
-    '<span class="s2">'+(m.right?'+10':'0')+'</span></div>'+
-    (m.right?'':'<div class="your">你的答案：'+(m.picked||'未作答')+'</div>')+
-    '<div class="ans">正确答案：<b>'+m.ans+'</b></div></div>').join('')+'</div>'+
+    '<span style="flex:1">'+(v.qn)+'. '+stem+'</span>'+
+    '<span class="s2">'+(m.right?'+5':'0')+'</span></div>'+
+    optHTML+
+    '<div class="your'+(m.right?' good':'')+'">你的答案：'+esc(pickKey||'未作答')+'</div>'+
+    '<div class="ans">正确答案：<b>'+esc(ansKey)+'</b></div>'+
+    (stale?'<div class="bank-note">注：该题自你作答后题库已更新，选项内容不再对应，仅保留作答字母。</div>':'')+
+    (exTxt?'<div class="explain"><b>解析：</b>'+esc(exTxt)+'</div>':'')+'</div>';
+  }).join('')+'</div>'+
   '<div class="r-block"><div class="r-title">II · 翻译 Translation（AI 评分 0~5/句）</div>'+
   tr.map((t,i)=>{
     const sc=trs[i]||{score:t.score||0,comment:t.comment||''};
-    return '<div class="r-item"><div class="q-line"><span style="flex:1"><b>'+(i+1)+'.</b> '+(t.dir==='e2c'?'英译中':'中译英')+'</span>'+
+    const v=trView(t,i);
+    return '<div class="r-item"><div class="q-line"><span style="flex:1"><b>'+(i+1)+'.</b> '+(v.dir==='e2c'?'英译中':'中译英')+'</span>'+
       '<span class="s2">'+sc.score+'</span></div>'+
-      '<div class="ref"><b>你的译文：</b>'+(t.answer?esc(t.answer):'<i style="color:var(--no)">（未作答）</i>')+'</div>'+
-      '<div class="ref"><b>参考答案：</b>'+esc(t.ref)+'</div>'+
-      (sc.comment?'<div class="ai-line"><b>AI 评语：</b>'+esc(sc.comment)+'</div>':'')+'</div>';
+      (v.src?'<div class="q-src"><b>原句：</b>'+esc(v.src)+'</div>':'')+
+      '<div class="ref"><b>你的译文：</b>'+(v.answer?esc(v.answer):'<i style="color:var(--no)">（未作答）</i>')+'</div>'+
+      '<div class="ref"><b>参考答案：</b>'+esc(v.ref)+'</div>'+
+      (sc.comment?'<div class="ai-line"><b>评语：</b>'+esc(sc.comment)+'</div>':'')+'</div>';
   }).join('')+'</div>'+
-  '<div class="action-row"><button class="btn ghost" onclick="show(\'viewPick\')">返回选章 Back</button></div>';
+  '<div class="action-row">'+
+  '<button class="btn ghost" onclick="show(\'viewPick\')">返回选章 Back</button>'+
+  '<button class="btn" onclick="downloadReport()">下载本章测试（Word）</button></div>';
   show('viewResult');
   let t=0;
   const step=()=>{t=Math.min(r.total,t+5);$('#scoreNum').textContent=t;
-    $('#ringFg').style.strokeDashoffset=window.__circ*(1-t/100);
+    $('#ringFg').style.strokeDashoffset=window.__circ*(1-t/50);
     $('#lvl').textContent=level(t);
     if(t<r.total)requestAnimationFrame(step);};
   setTimeout(step,80);window.scrollTo(0,0);
 }
-function level(t){if(t>=90)return '优秀 Excellent';if(t>=75)return '良好 Good';if(t>=60)return '及格 Pass';return '需加油 Keep Practicing';}
+function level(t){if(t>=45)return '优秀 Excellent';if(t>=37.5)return '良好 Good';if(t>=30)return '及格 Pass';return '需加油 Keep Practicing';}
 
 /* ---------- 启动分流 ---------- */
 function initTeach(){
